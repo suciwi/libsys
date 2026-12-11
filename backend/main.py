@@ -1,7 +1,17 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+import uuid
 
 app = FastAPI(title="LibSys API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Struktur data buku dari sisi pengguna
 class Buku(BaseModel):
@@ -9,14 +19,78 @@ class Buku(BaseModel):
     penulis: str
     tahun: int
 
-# Data buku sementara (karena belum disambungkan ke database Orang 4)
+class RegisterRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+# Data buku sementara
 daftar_buku = []
 nomor_id = 1
+
+# Data pengguna sementara
+daftar_pengguna = []
+nomor_user_id = 1
 
 # Halaman utama backend
 @app.get("/")
 def beranda():
     return {"pesan": "Backend LibSys berhasil berjalan"}
+
+@app.post("/api/register")
+def register_akun(payload: RegisterRequest):
+    global nomor_user_id
+    email_bersih = payload.email.strip().lower()
+
+    for user in daftar_pengguna:
+        if user["email"] == email_bersih:
+            raise HTTPException(status_code=400, detail="Email sudah terdaftar")
+
+    user_baru = {
+        "id": nomor_user_id,
+        "name": payload.name.strip(),
+        "email": email_bersih,
+        "password": payload.password,
+    }
+    daftar_pengguna.append(user_baru)
+    nomor_user_id += 1
+
+    token = f"libsys-token-{uuid.uuid4().hex}"
+
+    return {
+        "pesan": "Registrasi berhasil",
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "id": user_baru["id"],
+            "name": user_baru["name"],
+            "email": user_baru["email"],
+        },
+    }
+
+@app.post("/api/login")
+def login_akun(payload: LoginRequest):
+    email_bersih = payload.email.strip().lower()
+
+    for user in daftar_pengguna:
+        if user["email"] == email_bersih and user["password"] == payload.password:
+            token = f"libsys-token-{uuid.uuid4().hex}"
+            return {
+                "pesan": "Login berhasil",
+                "access_token": token,
+                "token_type": "bearer",
+                "user": {
+                    "id": user["id"],
+                    "name": user["name"],
+                    "email": user["email"],
+                },
+            }
+
+    raise HTTPException(status_code=401, detail="Email atau password salah")
 
 # 1. API untuk mengambil semua data buku (GET)
 @app.get("/buku")

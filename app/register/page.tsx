@@ -1,27 +1,53 @@
-
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleRegister(e: React.FormEvent<HTMLFormElement>) {
+  async function handleRegister(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setMessage("");
 
     if (password !== confirmPassword) {
       setMessage("Konfirmasi password tidak cocok.");
       return;
     }
 
-    setMessage(
-      "Form registrasi berhasil diisi! Penyimpanan akun belum terhubung ke backend."
-    );
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("http://localhost:8000/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, password }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        setMessage(data.detail || "Registrasi gagal, silakan coba lagi.");
+        return;
+      }
+
+      if (data.access_token) {
+        localStorage.setItem("token", data.access_token);
+      }
+
+      setMessage("Akun berhasil dibuat! Mengarahkan ke dashboard...");
+      router.push("/dashboard");
+    } catch {
+      setMessage("Backend belum merespon. Pastikan terminal uvicorn menyala.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -92,8 +118,8 @@ export default function RegisterPage() {
             required
           />
 
-          <button type="submit" className="auth-button">
-            Daftar Sekarang
+          <button type="submit" className="auth-button" disabled={isSubmitting}>
+            {isSubmitting ? "Mendaftar..." : "Daftar Sekarang"}
           </button>
 
           {message && (
@@ -104,7 +130,7 @@ export default function RegisterPage() {
         </form>
 
         <p className="auth-switch">
-        Sudah punya akun? <Link href="/login">Masuk di sini</Link>
+          Sudah punya akun? <Link href="/login">Masuk di sini</Link>
         </p>
       </section>
 
