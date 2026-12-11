@@ -63,8 +63,7 @@ export default function DashboardPage() {
       <div style={{ marginTop: "40px", backgroundColor: "white", padding: "30px", borderRadius: "12px", boxShadow: "0 4px 6px rgba(0,0,0,0.05)" }}>
         <h2 style={{ color: "#315c40", marginBottom: "20px" }}>Selamat Datang di Panel Kontrol</h2>
         <p style={{ color: "#777d74", lineHeight: "1.6" }}>
-          Ini adalah halaman MVP Dashboard. Karena kamu sudah berhasil login dan mendapatkan akses dari backend, kamu bisa melihat halaman ini. 
-          Nantinya, di sini pustakawan bisa melihat daftar peminjam, menambah buku baru, dan menyetujui pengembalian buku.
+          Di sini pustakawan bisa melihat daftar peminjam, menambah buku baru, dan menyetujui pengembalian buku.
         </p>
         <br/>
         <Link href="/" style={{ color: "#315c40", fontWeight: "bold", textDecoration: "none" }}>
